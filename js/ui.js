@@ -340,22 +340,24 @@
   function drawHUD(ctx, frameCount) {
     const s = USC.state;
 
+    // Name (offset right to leave room for home button)
+    const nameX = USC.isTouchDevice ? 50 : 16;
     ctx.fillStyle = '#ddbbff';
     ctx.font = 'bold 16px -apple-system, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(s.unicornName, 16, 30);
+    ctx.fillText(s.unicornName, nameX, 30);
 
     let hudY = 50;
     if (s.magnetActive > 0) {
       ctx.fillStyle = '#66ccff';
       ctx.font = '13px -apple-system, sans-serif';
-      ctx.fillText('\u{1F9F2} ' + Math.ceil(s.magnetActive / 60) + 's', 16, hudY);
+      ctx.fillText('\u{1F9F2} ' + Math.ceil(s.magnetActive / 60) + 's', nameX, hudY);
       hudY += 18;
     }
     if (s.speedBoostActive > 0) {
       ctx.fillStyle = '#ffcc44';
       ctx.font = '13px -apple-system, sans-serif';
-      ctx.fillText('\u26A1 ' + Math.ceil(s.speedBoostActive / 60) + 's', 16, hudY);
+      ctx.fillText('\u26A1 ' + Math.ceil(s.speedBoostActive / 60) + 's', nameX, hudY);
     }
 
     if (s.gameMode === 'story') {
