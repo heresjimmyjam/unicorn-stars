@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Unicorn Star Catcher</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="nameScreen">
+  <h1>&#x1F984; &#x2B50;</h1>
+  <div class="title-text">Unicorn Star Catcher</div>
+
+  <label for="unicornName">Name your unicorn</label>
+  <input type="text" id="unicornName" placeholder="e.g. Sparkles" maxlength="20" autofocus>
+
+  <div class="color-label">Choose a style</div>
+  <div class="color-picker" id="colorPicker"></div>
+  <canvas id="preview" width="120" height="120" style="margin: 8px auto 0; display: block;"></canvas>
+
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="modeClassic">Catch Stars</button>
+    <button class="mode-btn" id="modeStory">Story Mode</button>
+  </div>
+
+  <button id="startBtn">Play</button>
+  <div class="hint" id="hintText"></div>
+</div>
+
+<canvas id="game" width="600" height="700"></canvas>
+
+<script>window.USC = {};</script>
+<script src="js/audio.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/dialogue.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/story.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
