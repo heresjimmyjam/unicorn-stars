@@ -66,13 +66,75 @@
   });
   document.addEventListener('keyup', e => { USC.state.keys[e.key] = false; });
 
-  // Canvas click for dialogue (desktop)
-  canvas.addEventListener('click', () => {
-    handleCanvasTap();
-  });
+  // ── Home Button ──────────────────────────────────────────────────
+  const HOME_BTN = { x: 8, y: 8, size: 36 };
 
-  function handleCanvasTap() {
+  function isHomeButtonHit(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const cx = (clientX - rect.left) * (canvas.width / rect.width);
+    const cy = (clientY - rect.top) * (canvas.height / rect.height);
+    return cx >= HOME_BTN.x && cx <= HOME_BTN.x + HOME_BTN.size &&
+           cy >= HOME_BTN.y && cy <= HOME_BTN.y + HOME_BTN.size;
+  }
+
+  function drawHomeButton(ctx) {
     const s = USC.state;
+    // Only show during active gameplay (not dialogue scenes, not game over)
+    if (s.gameOver) return;
+    if (s.gameMode === 'story' && s.storyPhase !== 'playing') return;
+
+    const { x, y, size } = HOME_BTN;
+    const cx = x + size / 2;
+    const cy = y + size / 2;
+
+    ctx.save();
+    ctx.globalAlpha = 0.4;
+
+    // Background circle
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // House icon
+    ctx.strokeStyle = '#fff';
+    ctx.fillStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    // Roof (triangle)
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 9);
+    ctx.lineTo(cx - 10, cy - 1);
+    ctx.lineTo(cx + 10, cy - 1);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fill();
+
+    // Body (rectangle)
+    ctx.fillRect(cx - 7, cy - 1, 14, 11);
+    ctx.strokeRect(cx - 7, cy - 1, 14, 11);
+
+    // Door (small rectangle)
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+    ctx.fillRect(cx - 3, cy + 3, 6, 7);
+
+    ctx.restore();
+  }
+
+  // Canvas click/tap for dialogue, game over, and home button
+  function handleCanvasClick(clientX, clientY) {
+    const s = USC.state;
+
+    // Check home button hit during gameplay
+    if (!s.gameOver && !(s.gameMode === 'story' && s.storyPhase !== 'playing')) {
+      if (isHomeButtonHit(clientX, clientY)) {
+        goHome();
+        return;
+      }
+    }
+
     if (s.gameOver) {
       s.keys[' '] = true;
       setTimeout(() => { s.keys[' '] = false; }, 50);
@@ -91,84 +153,50 @@
     }
   }
 
-  // ── Touch Controls ──────────────────────────────────────────────
+  canvas.addEventListener('click', e => {
+    handleCanvasClick(e.clientX, e.clientY);
+  });
+
+  canvas.addEventListener('touchstart', e => {
+    e.preventDefault();
+    handleCanvasClick(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+  }, { passive: false });
+
+  // ── Touch Controls (HTML buttons below canvas) ──────────────────
   const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   USC.isTouchDevice = isTouchDevice;
-
-  // Track which touch buttons are currently pressed (for rendering)
-  USC.state.touchActive = { left: false, up: false, right: false };
-
-  // Touch zone layout: bottom 130px of canvas, split into 3 equal zones
-  const TOUCH_ZONE_HEIGHT = 130;
-
-  function getTouchZone(touch) {
-    const rect = canvas.getBoundingClientRect();
-    const cx = (touch.clientX - rect.left) * (canvas.width / rect.width);
-    const cy = (touch.clientY - rect.top) * (canvas.height / rect.height);
-    const zoneTop = canvas.height - TOUCH_ZONE_HEIGHT;
-
-    if (cy < zoneTop) return 'tap'; // Above buttons — treat as dialogue/game-over tap
-    const third = canvas.width / 3;
-    if (cx < third) return 'left';
-    if (cx < third * 2) return 'up';
-    return 'right';
-  }
-
-  function updateTouchKeys(e) {
-    // Clear all touch-driven keys first
-    USC.state.touchActive = { left: false, up: false, right: false };
-
-    // Check all current touches
-    for (let i = 0; i < e.touches.length; i++) {
-      const zone = getTouchZone(e.touches[i]);
-      if (zone === 'left') USC.state.touchActive.left = true;
-      if (zone === 'up') USC.state.touchActive.up = true;
-      if (zone === 'right') USC.state.touchActive.right = true;
-    }
-
-    // Map to game keys
-    USC.state.keys['ArrowLeft'] = USC.state.touchActive.left;
-    USC.state.keys['ArrowRight'] = USC.state.touchActive.right;
-    USC.state.keys['ArrowUp'] = USC.state.touchActive.up;
-  }
+  const touchControlsDiv = document.getElementById('touchControls');
+  const gameWrapper = document.getElementById('gameWrapper');
 
   if (isTouchDevice) {
-    canvas.addEventListener('touchstart', e => {
-      e.preventDefault();
-      const s = USC.state;
+    const touchBtns = touchControlsDiv.querySelectorAll('.touch-btn');
+    const dirToKey = { left: 'ArrowLeft', up: 'ArrowUp', right: 'ArrowRight' };
 
-      // During non-playing phases or game over, any tap in upper area acts as click
-      if (s.gameOver || (s.gameMode === 'story' && s.storyPhase !== 'playing')) {
-        const zone = getTouchZone(e.changedTouches[0]);
-        if (zone === 'tap') {
-          handleCanvasTap();
-          return;
+    function updateButtonStates(e) {
+      e.preventDefault();
+      // Clear all
+      for (const btn of touchBtns) btn.classList.remove('active');
+      USC.state.keys['ArrowLeft'] = false;
+      USC.state.keys['ArrowRight'] = false;
+      USC.state.keys['ArrowUp'] = false;
+
+      // Check all active touches across all buttons
+      for (let i = 0; i < e.touches.length; i++) {
+        const el = document.elementFromPoint(e.touches[i].clientX, e.touches[i].clientY);
+        if (el && el.classList.contains('touch-btn')) {
+          const dir = el.dataset.dir;
+          el.classList.add('active');
+          USC.state.keys[dirToKey[dir]] = true;
         }
-        // Even button zone taps should advance dialogue in non-playing phases
-        handleCanvasTap();
-        return;
       }
+    }
 
-      updateTouchKeys(e);
-    }, { passive: false });
-
-    canvas.addEventListener('touchmove', e => {
+    touchControlsDiv.addEventListener('touchstart', updateButtonStates, { passive: false });
+    touchControlsDiv.addEventListener('touchmove', updateButtonStates, { passive: false });
+    touchControlsDiv.addEventListener('touchend', updateButtonStates, { passive: false });
+    touchControlsDiv.addEventListener('touchcancel', e => {
       e.preventDefault();
-      const s = USC.state;
-      if (s.gameOver || (s.gameMode === 'story' && s.storyPhase !== 'playing')) return;
-      updateTouchKeys(e);
-    }, { passive: false });
-
-    canvas.addEventListener('touchend', e => {
-      e.preventDefault();
-      const s = USC.state;
-      if (s.gameOver || (s.gameMode === 'story' && s.storyPhase !== 'playing')) return;
-      updateTouchKeys(e);
-    }, { passive: false });
-
-    canvas.addEventListener('touchcancel', e => {
-      e.preventDefault();
-      USC.state.touchActive = { left: false, up: false, right: false };
+      for (const btn of touchBtns) btn.classList.remove('active');
       USC.state.keys['ArrowLeft'] = false;
       USC.state.keys['ArrowRight'] = false;
       USC.state.keys['ArrowUp'] = false;
@@ -181,7 +209,8 @@
     const name = nameInput.value.trim();
     if (name) USC.state.unicornName = name;
     nameScreen.style.display = 'none';
-    canvas.style.display = 'block';
+    gameWrapper.style.display = 'flex';
+    if (isTouchDevice) touchControlsDiv.style.display = 'flex';
     canvas.focus();
     USC.ui.stopPreview();
 
@@ -266,9 +295,11 @@
 
   function goHome() {
     USC.audio.stopAmbient();
-    canvas.style.display = 'none';
+    gameWrapper.style.display = 'none';
+    touchControlsDiv.style.display = 'none';
     nameScreen.style.display = '';
     USC.state.loopRunning = false;
+    USC.state.keys = {};
     USC.ui.startPreview();
   }
 
@@ -743,46 +774,6 @@
     }
   }
 
-  // ── Touch Button Rendering ───────────────────────────────────────
-  function drawTouchButtons(ctx) {
-    if (!USC.isTouchDevice) return;
-    const s = USC.state;
-    const w = canvas.width;
-    const h = canvas.height;
-    const zoneH = 130;
-    const zoneTop = h - zoneH;
-    const third = w / 3;
-    const pad = 8;
-    const btnR = 14;
-    const ta = s.touchActive;
-
-    ctx.save();
-
-    // Draw each button zone
-    const zones = [
-      { x: pad, w: third - pad * 2, active: ta.left, label: '\u25C0' },       // ◀
-      { x: third + pad, w: third - pad * 2, active: ta.up, label: '\u25B2' },  // ▲
-      { x: third * 2 + pad, w: third - pad * 2, active: ta.right, label: '\u25B6' }, // ▶
-    ];
-
-    for (const z of zones) {
-      const alpha = z.active ? 0.4 : 0.18;
-      ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
-      ctx.beginPath();
-      ctx.roundRect(z.x, zoneTop + pad, z.w, zoneH - pad * 2, btnR);
-      ctx.fill();
-
-      // Arrow label
-      ctx.fillStyle = `rgba(255, 255, 255, ${z.active ? 0.9 : 0.5})`;
-      ctx.font = 'bold 32px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(z.label, z.x + z.w / 2, zoneTop + zoneH / 2);
-    }
-
-    ctx.restore();
-  }
-
   // ── Draw ─────────────────────────────────────────────────────────
   function draw() {
     const s = USC.state;
@@ -869,8 +860,8 @@
     // Encouragement bubble (Level 5)
     USC.story.drawEncouragementBubble(ctx, s.frameCount);
 
-    // Touch controls (before game over overlay so they dim behind it)
-    drawTouchButtons(ctx);
+    // Home button
+    drawHomeButton(ctx);
 
     // Game over overlay
     if (s.gameOver) {

@@ -28,7 +28,14 @@
   <div class="hint" id="hintText"></div>
 </div>
 
-<canvas id="game" width="600" height="700"></canvas>
+<div id="gameWrapper">
+  <canvas id="game" width="600" height="700"></canvas>
+  <div id="touchControls">
+    <button class="touch-btn" data-dir="left">&#x25C0;</button>
+    <button class="touch-btn" data-dir="up">&#x25B2;</button>
+    <button class="touch-btn" data-dir="right">&#x25B6;</button>
+  </div>
+</div>
 
 <script>window.USC = {};</script>
 <script src="js/audio.js"></script>

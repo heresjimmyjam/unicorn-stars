@@ -8,16 +8,51 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   overflow: hidden;
 }
+#gameWrapper {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  max-height: 100vh;
+  max-height: 100dvh;
+}
 canvas#game {
   border-radius: 12px;
-  display: none;
   cursor: none;
   touch-action: none;
   max-width: 100vw;
-  max-height: 100vh;
-  max-height: 100dvh;
+  flex: 1 1 auto;
+  min-height: 0;
   width: auto;
   height: auto;
+}
+
+/* ── Touch Controls ──────────────────────────────────────────────── */
+#touchControls {
+  display: none;
+  gap: 8px;
+  padding: 8px 0;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 600px;
+  touch-action: none;
+}
+.touch-btn {
+  flex: 1;
+  height: 70px;
+  border: none;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 28px;
+  cursor: pointer;
+  transition: background 0.1s, color 0.1s;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch-btn.active {
+  background: rgba(255, 255, 255, 0.35);
+  color: rgba(255, 255, 255, 0.9);
 }
 
 /* ── Home Screen ────────────────────────────────────────────────── */
